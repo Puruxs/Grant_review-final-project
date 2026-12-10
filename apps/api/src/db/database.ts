@@ -1,8 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { PGlite } from '@electric-sql/pglite';
-import { PGLiteSocketServer } from '@electric-sql/pglite-socket';
 import { PrismaClient } from '@prisma/client';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -10,7 +8,6 @@ const MIGRATION_PATH = path.resolve(__dirname, '../../prisma/migrations/0001_ini
 
 export interface DatabaseContext {
   prisma: PrismaClient;
-  pglite?: PGlite;
   close: () => Promise<void>;
 }
 
@@ -34,6 +31,11 @@ export async function createDatabaseContext(options?: {
     };
   }
 
+  const [{ PGlite }, { PGLiteSocketServer }] = await Promise.all([
+    import('@electric-sql/pglite'),
+    import('@electric-sql/pglite-socket'),
+  ]);
+
   const dataDir = options?.inMemory
     ? 'memory://'
     : path.resolve(options?.pgliteDataDir || './data/pglite');
@@ -55,8 +57,11 @@ export async function createDatabaseContext(options?: {
   });
   await socketServer.start();
 
-  // Inspect bound TCP port from underlying server
-  const addr = (socketServer as unknown as { server?: { address?: () => { port: number } | string | null } }).server?.address?.();
+  const addr = (
+    socketServer as unknown as {
+      server?: { address?: () => { port: number } | string | null };
+    }
+  ).server?.address?.();
   const port = typeof addr === 'object' && addr ? addr.port : 5432;
   const localUrl = `postgresql://postgres:postgres@127.0.0.1:${port}/postgres?sslmode=disable&connection_limit=1`;
 
@@ -67,7 +72,6 @@ export async function createDatabaseContext(options?: {
 
   return {
     prisma,
-    pglite: pg,
     close: async () => {
       await prisma.$disconnect();
       await socketServer.stop();

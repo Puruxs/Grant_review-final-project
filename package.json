@@ -10,6 +10,7 @@
     "dev:api": "npm run dev --workspace=@grant-review/api",
     "dev:web": "npm run dev --workspace=@grant-review/web",
     "build": "npm run build --workspace=@grant-review/shared && npm run build --workspace=@grant-review/api && npm run build --workspace=@grant-review/web",
+    "vercel-build": "npm run prisma:generate --workspace=@grant-review/api && npm run build",
     "typecheck": "npm run typecheck --workspace=@grant-review/shared && npm run typecheck --workspace=@grant-review/api && npm run typecheck --workspace=@grant-review/web",
     "test": "npm run test --workspace=@grant-review/api",
     "test:acceptance": "vitest run --config apps/api/vitest.config.ts tests/acceptance.test.ts",
