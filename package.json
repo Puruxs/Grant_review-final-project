@@ -7,6 +7,7 @@
     "packages/*"
   ],
   "scripts": {
+    "postinstall": "npm run prisma:generate --workspace=@grant-review/api && npm run build --workspace=@grant-review/shared",
     "dev:api": "npm run dev --workspace=@grant-review/api",
     "dev:web": "npm run dev --workspace=@grant-review/web",
     "build": "npm run build --workspace=@grant-review/shared && npm run build --workspace=@grant-review/api && npm run build --workspace=@grant-review/web",

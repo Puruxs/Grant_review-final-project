@@ -30,7 +30,7 @@ export function createApp({
 
   app.use(
     cors({
-      origin: webOrigin,
+      origin: webOrigin === '*' ? true : webOrigin,
       credentials: true,
     })
   );
