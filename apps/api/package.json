@@ -5,10 +5,10 @@
   "type": "commonjs",
   "main": "dist/index.js",
   "scripts": {
-    "dev": "tsx watch src/server.ts",
-    "build": "npm run build --prefix ../../packages/shared && npx prisma generate && tsc -p tsconfig.json",
+    "dev": "tsx watch src/local.ts",
+    "build": "node -e \"require('node:fs').rmSync('dist',{recursive:true,force:true})\" && npm run build --prefix ../../packages/shared && npx prisma generate && tsc -p tsconfig.json",
     "typecheck": "tsc -p tsconfig.json --noEmit",
-    "start": "node dist/server.js",
+    "start": "node dist/local.js",
     "seed": "tsx ../../scripts/seed.ts",
     "prisma:generate": "prisma generate",
     "test": "vitest run"

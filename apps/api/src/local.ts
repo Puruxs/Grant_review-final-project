@@ -2,7 +2,7 @@ import path from 'node:path';
 import { loadEnv } from './config/env.js';
 import { createDatabaseContext } from './db/database.js';
 import { seedIfEmpty } from './db/seed.js';
-import { createApp } from './app.js';
+import { createApp } from './create-app.js';
 
 const webDistPath = path.resolve(__dirname, '../../web/dist');
 

@@ -1,5 +1,5 @@
 import express, { type Request, type Response, type NextFunction } from 'express';
-import { createApp } from './app.js';
+import { createApp } from './create-app.js';
 import { loadEnv } from './config/env.js';
 import { createDatabaseContext } from './db/database.js';
 import { seedIfEmpty } from './db/seed.js';
@@ -65,3 +65,8 @@ rootApp.use(async (req: Request, res: Response, next: NextFunction) => {
 });
 
 export default rootApp;
+
+// Ensure CommonJS loaders and Node ESM import() of CJS both receive the Express function directly.
+if (typeof module !== 'undefined' && module && 'exports' in module) {
+  module.exports = rootApp;
+}

@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import request from 'supertest';
-import { createApp } from '../apps/api/src/app.js';
+import { createApp } from '../apps/api/src/create-app.js';
 import { createDatabaseContext, type DatabaseContext } from '../apps/api/src/db/database.js';
 import { seedIfEmpty } from '../apps/api/src/db/seed.js';
 
