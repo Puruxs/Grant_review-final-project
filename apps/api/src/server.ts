@@ -1,11 +1,9 @@
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
 import { loadEnv } from './config/env.js';
 import { createDatabaseContext } from './db/database.js';
 import { seedIfEmpty } from './db/seed.js';
 import { createApp } from './app.js';
 
-const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const webDistPath = path.resolve(__dirname, '../../web/dist');
 
 async function main() {

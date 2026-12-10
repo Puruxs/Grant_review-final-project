@@ -1,4 +1,8 @@
 import express, { type Request, type Response, type NextFunction } from 'express';
+import { createApp } from './app.js';
+import { loadEnv } from './config/env.js';
+import { createDatabaseContext } from './db/database.js';
+import { seedIfEmpty } from './db/seed.js';
 
 const rootApp = express();
 let innerAppPromise: Promise<express.Express> | null = null;
@@ -6,14 +10,6 @@ let innerAppPromise: Promise<express.Express> | null = null;
 async function getInnerApp(): Promise<express.Express> {
   if (!innerAppPromise) {
     innerAppPromise = (async () => {
-      const [{ createApp }, { loadEnv }, { createDatabaseContext }, { seedIfEmpty }] =
-        await Promise.all([
-          import('./app.js'),
-          import('./config/env.js'),
-          import('./db/database.js'),
-          import('./db/seed.js'),
-        ]);
-
       const env = loadEnv();
       if (!env.DATABASE_URL || !env.DATABASE_URL.trim()) {
         throw new Error(
