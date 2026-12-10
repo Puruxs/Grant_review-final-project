@@ -1,8 +1,8 @@
 # Submission
 
 ## Links
-- **GitHub repository:** <push local git repo and paste public GitHub URL here>
-- **Live application:** <deploy using infra/render.yaml or infra/Dockerfile and paste live URL here>
+- **GitHub repository:** https://github.com/Puruxs/Grant_review-final-project
+- **Live application:** <deploy on Vercel/Render from this repo and paste live URL here>
 
 ## Notes for the reviewer
 - On first startup against an empty database, the API automatically seeds realistic demo data (2 program officers, 5 reviewers, 14 applications across 3 funding rounds, completed reviews, a draft review, overdue assignments, and a declared conflict of interest).
@@ -29,8 +29,8 @@ Quick-fill demo buttons are also provided on the `/login` page.
 |---|---|---|
 | Frontend | React 18, TypeScript, Vite, Tailwind CSS v4, Recharts | Strong typing, rapid UI iteration, compatible Recharts visualizations |
 | Backend | Node.js 24, TypeScript, Express, Zod (`@grant-review/shared`) | Explicit modular monolith with shared request boundary schemas |
-| Database | PostgreSQL + Prisma 6 (with PGlite fallback locally) | `NUMERIC(12,2)` money precision, row locks (`FOR UPDATE`), and immutable triggers |
-| Hosting | Single Node service (`infra/Dockerfile`, `infra/render.yaml`) | Express serves `/api/*` and `apps/web/dist` on one origin |
+| Database | Supabase PostgreSQL (`grant-review19`) + Prisma 6 (with PGlite fallback locally) | `NUMERIC(12,2)` money precision, row locks (`FOR UPDATE`), RLS, and immutable triggers |
+| Hosting | Vercel (`vercel.json` + `api/index.mjs` + `apps/web/dist`) or single Node service (`infra/render.yaml`) | Same-origin SPA + Express API |
 
 ## Goal checklist
 
