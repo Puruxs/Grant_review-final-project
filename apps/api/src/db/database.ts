@@ -1,14 +1,27 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { PrismaClient } from '@prisma/client';
-
-const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const MIGRATION_PATH = path.resolve(__dirname, '../../prisma/migrations/0001_init/migration.sql');
+import type { PrismaClient } from '@prisma/client';
 
 export interface DatabaseContext {
   prisma: PrismaClient;
   close: () => Promise<void>;
+}
+
+function resolveLocalMigrationPath(): string {
+  const candidates = [
+    path.resolve(process.cwd(), 'prisma/migrations/0001_init/migration.sql'),
+    path.resolve(process.cwd(), 'apps/api/prisma/migrations/0001_init/migration.sql'),
+  ];
+  if (typeof import.meta !== 'undefined' && import.meta.url) {
+    const dir = path.dirname(fileURLToPath(import.meta.url));
+    candidates.unshift(path.resolve(dir, '../../prisma/migrations/0001_init/migration.sql'));
+  }
+  const found = candidates.find((p) => fs.existsSync(p));
+  if (!found) {
+    throw new Error(`Could not locate 0001_init migration.sql in: ${candidates.join(', ')}`);
+  }
+  return found;
 }
 
 export async function createDatabaseContext(options?: {
@@ -16,10 +29,11 @@ export async function createDatabaseContext(options?: {
   pgliteDataDir?: string;
   inMemory?: boolean;
 }): Promise<DatabaseContext> {
+  const { PrismaClient: PrismaClientCtor } = await import('@prisma/client');
   const databaseUrl = options?.databaseUrl?.trim();
 
   if (databaseUrl) {
-    const prisma = new PrismaClient({
+    const prisma = new PrismaClientCtor({
       datasources: { db: { url: databaseUrl } },
     });
     await prisma.$connect();
@@ -47,7 +61,7 @@ export async function createDatabaseContext(options?: {
   const pg = new PGlite(dataDir);
   await pg.waitReady;
 
-  const migrationSql = fs.readFileSync(MIGRATION_PATH, 'utf8');
+  const migrationSql = fs.readFileSync(resolveLocalMigrationPath(), 'utf8');
   await pg.exec(migrationSql);
 
   const socketServer = new PGLiteSocketServer({
@@ -65,7 +79,7 @@ export async function createDatabaseContext(options?: {
   const port = typeof addr === 'object' && addr ? addr.port : 5432;
   const localUrl = `postgresql://postgres:postgres@127.0.0.1:${port}/postgres?sslmode=disable&connection_limit=1`;
 
-  const prisma = new PrismaClient({
+  const prisma = new PrismaClientCtor({
     datasources: { db: { url: localUrl } },
   });
   await prisma.$connect();
