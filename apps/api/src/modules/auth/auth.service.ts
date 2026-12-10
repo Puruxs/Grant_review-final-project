@@ -1,6 +1,7 @@
-import type { PrismaClient } from '@prisma/client';
+import { Prisma, type PrismaClient } from '@prisma/client';
 import { MAX_ACTIVE_ASSIGNMENTS, type UserRole } from '@grant-review/shared';
 import { AppError } from '../../errors.js';
+import { withDbRetry } from '../../db/retry.js';
 import { signAuthToken, verifyPassword, type AuthUser } from '../../middleware/auth.js';
 
 export async function getActiveAssignmentCount(
@@ -44,7 +45,7 @@ export async function authenticateUser(
 
 export async function getCurrentUserProfile(prisma: PrismaClient, user: AuthUser) {
   if (user.role === 'reviewer') {
-    const activeAssignments = await getActiveAssignmentCount(prisma, user.id);
+    const activeAssignments = await withDbRetry(() => getActiveAssignmentCount(prisma, user.id));
     return {
       ...user,
       activeAssignments,
@@ -55,23 +56,56 @@ export async function getCurrentUserProfile(prisma: PrismaClient, user: AuthUser
 }
 
 export async function listUsersByRole(prisma: PrismaClient, roleFilter?: UserRole) {
-  const users = await prisma.user.findMany({
-    where: roleFilter ? { role: roleFilter } : undefined,
-    select: { id: true, name: true, email: true, role: true },
-    orderBy: [{ role: 'asc' }, { name: 'asc' }],
-  });
-
-  return Promise.all(
-    users.map(async (u) => {
-      if (u.role === 'reviewer') {
-        const activeAssignments = await getActiveAssignmentCount(prisma, u.id);
-        return {
-          ...u,
-          activeAssignments,
-          maxAssignments: MAX_ACTIVE_ASSIGNMENTS,
-        };
-      }
-      return u;
-    })
+  const roleClause = roleFilter ? Prisma.sql`WHERE u.role = ${roleFilter}` : Prisma.empty;
+  const rows = await withDbRetry(() =>
+    prisma.$queryRaw<
+      Array<{
+        id: number;
+        name: string;
+        email: string;
+        role: string;
+        active_assignments: number;
+      }>
+    >`
+      SELECT
+        u.id,
+        u.name,
+        u.email,
+        u.role,
+        COALESCE(cnt.active_count, 0)::int AS active_assignments
+      FROM users u
+      LEFT JOIN (
+        SELECT a.reviewer_id, COUNT(*)::int AS active_count
+        FROM assignments a
+        JOIN applications app ON app.id = a.application_id
+        LEFT JOIN reviews r
+          ON r.application_id = a.application_id AND r.reviewer_id = a.reviewer_id
+        WHERE a.removed_at IS NULL
+          AND app.archived_at IS NULL
+          AND (r.id IS NULL OR r.status != 'completed')
+        GROUP BY a.reviewer_id
+      ) cnt ON cnt.reviewer_id = u.id
+      ${roleClause}
+      ORDER BY u.role ASC, u.name ASC
+    `
   );
+
+  return rows.map((u) => {
+    if (u.role === 'reviewer') {
+      return {
+        id: u.id,
+        name: u.name,
+        email: u.email,
+        role: u.role,
+        activeAssignments: Number(u.active_assignments),
+        maxAssignments: MAX_ACTIVE_ASSIGNMENTS,
+      };
+    }
+    return {
+      id: u.id,
+      name: u.name,
+      email: u.email,
+      role: u.role,
+    };
+  });
 }

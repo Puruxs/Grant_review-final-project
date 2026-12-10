@@ -1,7 +1,11 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import request from 'supertest';
 import { createApp } from '../src/create-app.js';
-import { createDatabaseContext, type DatabaseContext } from '../src/db/database.js';
+import {
+  createDatabaseContext,
+  normalizeDatabaseUrl,
+  type DatabaseContext,
+} from '../src/db/database.js';
 import { hashPassword } from '../src/middleware/auth.js';
 
 describe('Session 1 — Auth & RBAC Foundation', () => {
@@ -64,5 +68,23 @@ describe('Session 1 — Auth & RBAC Foundation', () => {
       .set('Authorization', `Bearer ${ok.body.token}`);
     expect(me.status).toBe(200);
     expect(me.body.user.email).toBe('elena@foundation.org');
+
+    const reviewers = await request(app)
+      .get('/api/auth/users?role=reviewer')
+      .set('Authorization', `Bearer ${ok.body.token}`);
+    expect(reviewers.status).toBe(200);
+    expect(reviewers.body.users).toHaveLength(1);
+    expect(reviewers.body.users[0].activeAssignments).toBe(0);
+
+    const badId = await request(app)
+      .get('/api/applications/not-a-number')
+      .set('Authorization', `Bearer ${ok.body.token}`);
+    expect(badId.status).toBe(400);
+
+    const poolerUrl = normalizeDatabaseUrl(
+      'postgresql://user:pass@aws-0-ap-northeast-1.pooler.supabase.com:5432/postgres'
+    );
+    expect(poolerUrl).toContain('connection_limit=1');
+    expect(poolerUrl).toContain('pool_timeout=20');
   });
 });

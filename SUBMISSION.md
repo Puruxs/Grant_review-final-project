@@ -2,7 +2,7 @@
 
 ## Links
 - **GitHub repository:** https://github.com/Puruxs/Grant_review-final-project
-- **Live application:** <deploy on Vercel/Render from this repo and paste live URL here>
+- **Live application:** https://grantreview-final-project-x4d7-two.vercel.app
 
 ## Notes for the reviewer
 - On first startup against an empty database, the API automatically seeds realistic demo data (2 program officers, 5 reviewers, 14 applications across 3 funding rounds, completed reviews, a draft review, overdue assignments, and a declared conflict of interest).

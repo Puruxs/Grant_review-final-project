@@ -8,3 +8,11 @@ export class AppError extends Error {
     this.details = details;
   }
 }
+
+export function parsePositiveIntParam(raw: unknown, label = 'id'): number {
+  const num = Number(raw);
+  if (!Number.isInteger(num) || num <= 0) {
+    throw new AppError(400, `Invalid ${label}.`);
+  }
+  return num;
+}

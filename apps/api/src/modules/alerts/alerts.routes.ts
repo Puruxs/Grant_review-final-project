@@ -1,5 +1,7 @@
 import { Router } from 'express';
 import type { PrismaClient } from '@prisma/client';
+import { withDbRetry } from '../../db/retry.js';
+import { parsePositiveIntParam } from '../../errors.js';
 import { createRequireAuth, requireRole } from '../../middleware/auth.js';
 import { dismissOverdueAlert, getOverdueAlerts } from './alerts.service.js';
 
@@ -11,7 +13,7 @@ export function createAlertsRouter(prisma: PrismaClient, jwtSecret: string) {
   router.get('/', async (req, res, next) => {
     try {
       const includeDismissed = req.query.includeDismissed === 'true';
-      const result = await getOverdueAlerts(prisma, { includeDismissed });
+      const result = await withDbRetry(() => getOverdueAlerts(prisma, { includeDismissed }));
       res.json(result);
     } catch (err) {
       next(err);
@@ -20,11 +22,8 @@ export function createAlertsRouter(prisma: PrismaClient, jwtSecret: string) {
 
   router.post('/:assignmentId/dismiss', async (req, res, next) => {
     try {
-      const result = await dismissOverdueAlert(
-        prisma,
-        req.user!,
-        Number(req.params.assignmentId)
-      );
+      const assignmentId = parsePositiveIntParam(req.params.assignmentId, 'assignment id');
+      const result = await dismissOverdueAlert(prisma, req.user!, assignmentId);
       res.json(result);
     } catch (err) {
       next(err);

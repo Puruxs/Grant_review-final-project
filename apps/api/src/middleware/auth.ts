@@ -3,6 +3,7 @@ import type { NextFunction, Request, Response } from 'express';
 import jwt from 'jsonwebtoken';
 import type { PrismaClient } from '@prisma/client';
 import type { UserRole } from '@grant-review/shared';
+import { withDbRetry } from '../db/retry.js';
 
 export interface AuthUser {
   id: number;
@@ -69,13 +70,26 @@ export function createRequireAuth(prisma: PrismaClient, jwtSecret: string) {
       res.status(401).json({ error: 'Authentication required.' });
       return;
     }
+    let userId: number;
     try {
       const payload = jwt.verify(token, jwtSecret) as { sub: string };
-      const userId = Number(payload.sub);
-      const user = await prisma.user.findUnique({
-        where: { id: userId },
-        select: { id: true, name: true, email: true, role: true },
-      });
+      userId = Number(payload.sub);
+      if (!Number.isInteger(userId) || userId <= 0) {
+        res.status(401).json({ error: 'Invalid or expired session.' });
+        return;
+      }
+    } catch {
+      res.status(401).json({ error: 'Invalid or expired session.' });
+      return;
+    }
+
+    try {
+      const user = await withDbRetry(() =>
+        prisma.user.findUnique({
+          where: { id: userId },
+          select: { id: true, name: true, email: true, role: true },
+        })
+      );
       if (!user) {
         res.status(401).json({ error: 'User account not found.' });
         return;
@@ -87,8 +101,8 @@ export function createRequireAuth(prisma: PrismaClient, jwtSecret: string) {
         role: user.role as UserRole,
       };
       next();
-    } catch {
-      res.status(401).json({ error: 'Invalid or expired session.' });
+    } catch (err) {
+      next(err);
     }
   };
 }

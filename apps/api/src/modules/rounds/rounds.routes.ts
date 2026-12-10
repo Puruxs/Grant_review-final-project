@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import type { PrismaClient } from '@prisma/client';
+import { withDbRetry } from '../../db/retry.js';
 import { createRequireAuth, requireRole } from '../../middleware/auth.js';
 import { bulkAssignRound, exportRoundReviewsCsv } from './rounds.service.js';
 
@@ -19,9 +20,8 @@ export function createRoundsRouter(prisma: PrismaClient, jwtSecret: string) {
 
   router.get('/export', async (req, res, next) => {
     try {
-      const { csv, filename } = await exportRoundReviewsCsv(
-        prisma,
-        String(req.query.fundingRound || '')
+      const { csv, filename } = await withDbRetry(() =>
+        exportRoundReviewsCsv(prisma, String(req.query.fundingRound || ''))
       );
       res.setHeader('Content-Type', 'text/csv; charset=utf-8');
       res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);

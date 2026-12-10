@@ -22,14 +22,39 @@ function resolveLocalMigrationPath(): string {
   return found;
 }
 
+export function normalizeDatabaseUrl(rawUrl: string): string {
+  const trimmed = rawUrl.trim();
+  const isServerlessOrPooler =
+    Boolean(process.env.VERCEL) || trimmed.includes('pooler.supabase.com');
+  if (!isServerlessOrPooler) {
+    return trimmed;
+  }
+  try {
+    const parsed = new URL(trimmed);
+    if (!parsed.searchParams.has('connection_limit')) {
+      parsed.searchParams.set('connection_limit', '1');
+    }
+    if (!parsed.searchParams.has('pool_timeout')) {
+      parsed.searchParams.set('pool_timeout', '20');
+    }
+    if (parsed.port === '6543' && !parsed.searchParams.has('pgbouncer')) {
+      parsed.searchParams.set('pgbouncer', 'true');
+    }
+    return parsed.toString();
+  } catch {
+    return trimmed;
+  }
+}
+
 export async function createDatabaseContext(options?: {
   databaseUrl?: string;
   pgliteDataDir?: string;
   inMemory?: boolean;
 }): Promise<DatabaseContext> {
-  const databaseUrl = options?.databaseUrl?.trim();
+  const rawDatabaseUrl = options?.databaseUrl?.trim();
 
-  if (databaseUrl) {
+  if (rawDatabaseUrl) {
+    const databaseUrl = normalizeDatabaseUrl(rawDatabaseUrl);
     const prisma = new PrismaClient({
       datasources: { db: { url: databaseUrl } },
     });
