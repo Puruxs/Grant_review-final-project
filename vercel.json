@@ -9,7 +9,7 @@
     },
     "api": {
       "root": "apps/api",
-      "entrypoint": "dist/vercel.js"
+      "entrypoint": "src/index.ts"
     }
   },
   "rewrites": [
